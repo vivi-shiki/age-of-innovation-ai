@@ -1,0 +1,35 @@
+{
+  "name": "age-of-innovation-ai",
+  "version": "1.1.0",
+  "description": "Zero-dependency standalone JS/WASM SDK and pretrained neural network weights (fast-v14 & vnext-v3) for Age of Innovation AI",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivi-shiki/age-of-innovation-ai.git"
+  },
+  "exports": {
+    ".": {
+      "types": "./sdk/index.d.ts",
+      "default": "./sdk/index.mjs"
+    },
+    "./wasm": "./sdk/aoi_core.wasm",
+    "./manifest": "./manifest.json"
+  },
+  "files": [
+    "sdk/",
+    "models/",
+    "examples/",
+    "docs/",
+    "manifest.json",
+    "SHA256SUMS.txt",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "example": "node examples/quickstart.mjs"
+  }
+}

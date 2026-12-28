@@ -1,2 +1,3 @@
+967f69c1f69855b8d144e0bc77cbbd67728a33afd6c293bbddd560b028709d1e  sdk/aoi_core.wasm
 06aff0e867107e036bab371ba51c30f6d67791aa2292cf2d1372e30d64c1b458  models/legacy/fast-v14-iter0150-champion.json
 eb446c840d3aa99753b3617444abff634f337d934e631ef248cff53b760ab317  models/vnext/vnext-v3-iter0005-champion.json

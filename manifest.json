@@ -1,8 +1,20 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "repository": "https://github.com/vivi-shiki/age-of-innovation-ai",
   "updatedAt": "2026-12-29",
   "rulesContract": 47,
+  "sdk": {
+    "entry": "sdk/index.mjs",
+    "types": "sdk/index.d.ts",
+    "wasm": {
+      "path": "sdk/aoi_core.wasm",
+      "bytes": 3153645,
+      "sha256": "967f69c1f69855b8d144e0bc77cbbd67728a33afd6c293bbddd560b028709d1e",
+      "sourceRevision": "6199c62",
+      "zeroHostImports": true
+    },
+    "example": "examples/quickstart.mjs"
+  },
   "models": [
     {
       "id": "fast-v14-iter0150-champion",
@@ -35,7 +47,7 @@
           "hybridScore": 151.89
         }
       },
-      "notes": "Current production champion (AI-35 Iter 0150). Policy+value macro-action network with 3-layer HexGCN, 4-block ResNet, and 2-layer multi-head candidate self-attention."
+      "notes": "Current production champion (AI-35 Iter 0150). Policy+value macro-action network with MaxN-PUCT tree search."
     },
     {
       "id": "vnext-v3-iter0005-champion",
@@ -80,7 +92,7 @@
           "mainByRound": [14.6316, 13.3388, 12.2978, 10.6814, 9.0512, 6.7917]
         }
       },
-      "notes": "Strongest vNext pure-TD(lambda) afterstate value ensemble (AI-37 run24h Iter 0005). Variable-length semantic CardSetEncoder + HexSetEncoder with zero fixed ID tables or map caps."
+      "notes": "Strongest vNext pure-TD(lambda) afterstate value ensemble (AI-37 run24h Iter 0005). Variable-length semantic SetEncoders with zero fixed ID tables or map caps."
     }
   ]
 }
