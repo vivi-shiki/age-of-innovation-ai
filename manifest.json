@@ -35,18 +35,6 @@
         "attnDim": 64
       },
       "defaultSearchSims": 48,
-      "benchmarks": {
-        "eval64gDeterministic": {
-          "greedyAvgVp": 151.07,
-          "greedyBaseVp": 154.56,
-          "greedyExpVp": 147.57,
-          "search32AvgVp": 152.72,
-          "search32BaseVp": 157.33,
-          "search32ExpVp": 148.11,
-          "searchDeltaVp": 1.65,
-          "hybridScore": 151.89
-        }
-      },
       "notes": "Current production champion (AI-35 Iter 0150). Policy+value macro-action network with MaxN-PUCT tree search."
     },
     {
@@ -79,19 +67,6 @@
       "winBeta": 0,
       "valAlphaByRound": [1, 1, 1, 1, 1, 1, 1],
       "prefWeightByRound": [0, 0, 0, 0, 0, 0, 0],
-      "benchmarks": {
-        "vsFastV14Eval": {
-          "winRate": 0.4765625,
-          "meanMarginVp": 0.359375,
-          "violations": 0
-        },
-        "validationMaeVp": {
-          "draft": 12.539,
-          "placement": 12.4132,
-          "mainOverall": 10.5191,
-          "mainByRound": [14.6316, 13.3388, 12.2978, 10.6814, 9.0512, 6.7917]
-        }
-      },
       "notes": "Strongest vNext pure-TD(lambda) afterstate value ensemble (AI-37 run24h Iter 0005). Variable-length semantic SetEncoders with zero fixed ID tables or map caps."
     }
   ]
