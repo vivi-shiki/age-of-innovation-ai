@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/vivi-shiki/age-of-innovation-ai",
+  "updatedAt": "2026-12-29",
+  "rulesContract": 47,
+  "models": [
+    {
+      "id": "fast-v14-iter0150-champion",
+      "generation": "legacy",
+      "recommended": true,
+      "arch": "fast-v14",
+      "format": "ai29-fast-v14",
+      "version": "ai29-fast-champion",
+      "iteration": 150,
+      "path": "models/legacy/fast-v14-iter0150-champion.json",
+      "bytes": 39660318,
+      "parameters": 4735251,
+      "sha256": "06aff0e867107e036bab371ba51c30f6d67791aa2292cf2d1372e30d64c1b458",
+      "dimensions": {
+        "stateDim": 2512,
+        "actionDim": 252,
+        "hiddenDim": 512,
+        "attnDim": 64
+      },
+      "defaultSearchSims": 48,
+      "benchmarks": {
+        "eval64gDeterministic": {
+          "greedyAvgVp": 151.07,
+          "greedyBaseVp": 154.56,
+          "greedyExpVp": 147.57,
+          "search32AvgVp": 152.72,
+          "search32BaseVp": 157.33,
+          "search32ExpVp": 148.11,
+          "searchDeltaVp": 1.65,
+          "hybridScore": 151.89
+        }
+      },
+      "notes": "Current production champion (AI-35 Iter 0150). Policy+value macro-action network with 3-layer HexGCN, 4-block ResNet, and 2-layer multi-head candidate self-attention."
+    },
+    {
+      "id": "vnext-v3-iter0005-champion",
+      "generation": "vnext",
+      "recommended": false,
+      "arch": "vnext-v3",
+      "schemaHash": "vnext-v2-card72-hex28-b128-96-380",
+      "version": "vnext-0005",
+      "iteration": 5,
+      "path": "models/vnext/vnext-v3-iter0005-champion.json",
+      "bytes": 33314568,
+      "parameters": 1589736,
+      "sha256": "eb446c840d3aa99753b3617444abff634f337d934e631ef248cff53b760ab317",
+      "dimensions": {
+        "cardDim": 72,
+        "cardEmbDim": 64,
+        "numCardGroups": 4,
+        "cardPoolDim": 256,
+        "hexDim": 28,
+        "hexEmbDim": 32,
+        "numHexGroups": 4,
+        "hexPoolDim": 128,
+        "draftBase": 128,
+        "placeBase": 96,
+        "mainBase": 380
+      },
+      "scale": 20,
+      "gamma": 1,
+      "winBeta": 0,
+      "valAlphaByRound": [1, 1, 1, 1, 1, 1, 1],
+      "prefWeightByRound": [0, 0, 0, 0, 0, 0, 0],
+      "benchmarks": {
+        "vsFastV14Eval": {
+          "winRate": 0.4765625,
+          "meanMarginVp": 0.359375,
+          "violations": 0
+        },
+        "validationMaeVp": {
+          "draft": 12.539,
+          "placement": 12.4132,
+          "mainOverall": 10.5191,
+          "mainByRound": [14.6316, 13.3388, 12.2978, 10.6814, 9.0512, 6.7917]
+        }
+      },
+      "notes": "Strongest vNext pure-TD(lambda) afterstate value ensemble (AI-37 run24h Iter 0005). Variable-length semantic CardSetEncoder + HexSetEncoder with zero fixed ID tables or map caps."
+    }
+  ]
+}

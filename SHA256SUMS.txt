@@ -1,0 +1,2 @@
+06aff0e867107e036bab371ba51c30f6d67791aa2292cf2d1372e30d64c1b458  models/legacy/fast-v14-iter0150-champion.json
+eb446c840d3aa99753b3617444abff634f337d934e631ef248cff53b760ab317  models/vnext/vnext-v3-iter0005-champion.json
