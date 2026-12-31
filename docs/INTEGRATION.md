@@ -18,19 +18,19 @@ sha256sum -c SHA256SUMS.txt
 Windows PowerShell：
 
 ```powershell
-Get-FileHash .\sdk\aoi_core.wasm, .\models\legacy\fast-v14-iter0150-champion.json, .\models\vnext\vnext-v3-iter0005-champion.json
+Get-FileHash .\sdk\aoi_core.wasm, .\models\legacy\fast-v14-iter0340-champion.json, .\models\vnext\vnext-v4-r3-iter0015-champion.json
 ```
 
-标准校验值：
-- `sdk/aoi_core.wasm`：`967f69c1f69855b8d144e0bc77cbbd67728a33afd6c293bbddd560b028709d1e`（`3,153,645 B`）
-- `models/legacy/fast-v14-iter0150-champion.json`：`06aff0e867107e036bab371ba51c30f6d67791aa2292cf2d1372e30d64c1b458`（`39,660,318 B`）
-- `models/vnext/vnext-v3-iter0005-champion.json`：`eb446c840d3aa99753b3617444abff634f337d934e631ef248cff53b760ab317`（`33,314,568 B`）
+标准校验值（`v2.0.0`）：
+- `sdk/aoi_core.wasm`：`daedff54f7db8322508667078769e45034cc6502a1484dd3df79286e3036bdaf`（`3,845,187 B`）
+- `models/legacy/fast-v14-iter0340-champion.json`：`3197fa7847345ebab93eba8ef8bcd99186fa678a4b3b3cb63f11bd8bbfedf42e`（`39,654,829 B`）
+- `models/vnext/vnext-v4-r3-iter0015-champion.json`：`9521183aba549212e7f754e4e7faf8e303eb5f00509e78776011281a5dd9f615`（`34,078,989 B`）
 
 ---
 
 ## 2. 方式一：零后端独立 JS/WASM SDK 接入（推荐第三方项目）
 
-`sdk/aoi_core.wasm` 是纯函数、**零宿主导入（zero imports）**的 WebAssembly 内核，已经完整打包了合约 47 规则引擎以及 `fast-v14` / `vnext-v3` 的全部特征编码、搜索与前向推理逻辑。配合零外部依赖的 `sdk/index.mjs`（附 `sdk/index.d.ts`），**不需要部署我方后端，也不需要任何 npm 依赖**。
+`sdk/aoi_core.wasm` 是纯函数、**零宿主导入（zero imports）**的 WebAssembly 内核，已经完整打包了合约 47 规则引擎以及 `fast-v14` / `vnext-v4` 的全部特征编码、搜索与前向推理逻辑。配合零外部依赖的 `sdk/index.mjs`（附 `sdk/index.d.ts`），**不需要部署我方后端，也不需要任何 npm 依赖**。
 
 ### 2.1 快速验证
 
@@ -38,7 +38,7 @@ Get-FileHash .\sdk\aoi_core.wasm, .\models\legacy\fast-v14-iter0150-champion.jso
 node examples/quickstart.mjs
 ```
 
-预期会依次加载 `fast-v14`（Iter 0150）与 `vnext-v3`（Iter 0005），各自在标准 4 人扩展逆蛇轮抽局连续执行 6 步并校验 `validateMove === null` 与 `invariantErrors.length === 0`。
+预期会依次加载 `fast-v14`（Iter 0340）与 `vnext-v4`（R3 Iter 0015），各自在标准 4 人扩展逆蛇轮抽局连续执行 6 步并校验 `validateMove === null` 与 `invariantErrors.length === 0`，同时输出 WASM 线性内存占用。
 
 ### 2.2 Node.js 后端 / 本地脚本接入
 
@@ -48,7 +48,10 @@ import { createAoiAi } from './sdk/index.mjs';
 
 const ai = await createAoiAi({
   wasm: fs.readFileSync('./sdk/aoi_core.wasm'),
-  model: fs.readFileSync('./models/legacy/fast-v14-iter0150-champion.json'),
+  model: fs.readFileSync('./models/vnext/vnext-v4-r3-iter0015-champion.json'),
+  // 可选：线性内存软上限与加载基线余量（默认 256 MiB / 64 MiB）
+  maxMemoryBytes: 256 * 1024 * 1024,
+  minHeadroomBytes: 64 * 1024 * 1024,
 });
 
 // 1) 创建或传入合约 47 局面
@@ -64,10 +67,11 @@ let state = ai.createGame(
 );
 
 // 2) 调用 AI 决策
+// vnext-v4 自动根据人数选择推荐 gamma（2P=1.0, 3P=0.5, 4P=0.32, 5P=0.25）
 // fast-v14 支持 sims: 1..96（推荐 16=快速 / 48=标准 / 96=深度）
-const decision = ai.chooseMove(state, { sims: 48 });
+const decision = ai.chooseMove(state);
 
-// 3) 按顺序执行返回的原子指令（fast-v14 返回 1 条；vnext-v3 可能返回多条宏动作展开序列）
+// 3) 按顺序执行返回的原子指令（fast-v14 返回 1 条；vnext-v4 可能返回多条宏动作展开序列）
 for (const mv of decision.moves) {
   const err = ai.validateMove(state, decision.seat, mv);
   if (err !== null) throw new Error(`Illegal move: ${err}`);
@@ -77,26 +81,37 @@ for (const mv of decision.moves) {
 
 ### 2.3 同时挂载两代模型并按局切换（双常驻槽位）
 
-WASM 线性内存内置 **2 个只读模型常驻槽位**，可以一次性加载 `fast-v14` 与 `vnext-v3`，按需在单步决策时切换，零重复解析开销：
+WASM 线性内存内置 **2 个只读模型常驻槽位**，可以一次性加载 `vnext-v4` 与 `fast-v14`，按需在单步决策时切换，零重复解析开销：
 
 ```js
 const ai = await createAoiAi({
   wasm: fs.readFileSync('./sdk/aoi_core.wasm'),
-  model: fs.readFileSync('./models/legacy/fast-v14-iter0150-champion.json'),
+  model: fs.readFileSync('./models/vnext/vnext-v4-r3-iter0015-champion.json'),
 });
-const fastV14 = ai.model;
-const vnextV3 = ai.loadModel(fs.readFileSync('./models/vnext/vnext-v3-iter0005-champion.json'));
+const vnextV4 = ai.model;
+const fastV14 = ai.loadModel(fs.readFileSync('./models/legacy/fast-v14-iter0340-champion.json'));
 
-// 常规基础/扩展局用 fast-v14
-const d1 = ai.chooseMove(state47, { model: fastV14, sims: 48 });
+// 新架构 vnext-v4
+const d1 = ai.chooseMove(state47, { model: vnextV4, temperature: 0, paretoK: 2 });
 
-// 或切换到 vnext-v3
-const d2 = ai.chooseMove(state47, { model: vnextV3, temperature: 0, paretoK: 2 });
+// 旧架构 fast-v14
+const d2 = ai.chooseMove(state47, { model: fastV14, sims: 48 });
 ```
 
-### 2.4 浏览器 / Web Worker 接入
+### 2.4 内存管理与防膨胀机制（v2.0.0）
 
-由于 `fast-v14`（39.66 MB）与 `vnext-v3`（33.31 MB）文件较大且树搜索属于 CPU 密集计算，**浏览器端强烈建议放在 Web Worker 中运行**，避免阻塞页面渲染线程，并配合 IndexedDB 缓存权重：
+WebAssembly 线性内存只会增长不会自动归还操作系统。`v2.0.0` 从内核与宿主两层彻底解决了长驻进程中的线性内存伪泄漏问题：
+
+1. **内核层（`aoi_core.wasm`）**：推理搜索改用有界可复用工作 Arena（每次候选展开后原地复位）并流式评估候选，避免单步峰值膨胀。
+2. **宿主层（`sdk/index.mjs`）**：
+   - 每次模型装载完成后自动记录 `postLoadBaselineBytes`；
+   - 每次推理调用返回后检查当前线性内存是否超过 `Math.max(maxMemoryBytes, postLoadBaselineBytes + minHeadroomBytes)`（默认 `maxMemoryBytes = 256 MiB`，`minHeadroomBytes = 64 MiB`，设 `maxMemoryBytes: 0` 可关闭）；
+   - 超过阈值时安全重建 `WebAssembly.Instance` 归还内存，下次 `chooseMove()` 时通过已保存的 reloader 自动重载模型，业务方无感。
+   - 可随时通过 `ai.memoryBytes()` 与 `ai.resetCount()` 监控线性内存与回收次数。
+
+### 2.5 浏览器 / Web Worker 接入
+
+由于 `vnext-v4`（34.08 MB）与 `fast-v14`（39.65 MB）文件较大且搜索属于 CPU 密集计算，**浏览器端强烈建议放在 Web Worker 中运行**，避免阻塞页面渲染线程，并配合 IndexedDB 缓存权重：
 
 ```js
 // ai.worker.js (type: "module")
@@ -126,27 +141,29 @@ self.onmessage = async (event) => {
 };
 ```
 
-### 2.5 第三方 AOI 引擎如何对接（状态适配说明）
+### 2.6 第三方 AOI 引擎如何对接（状态适配说明）
 
 如果你的项目使用自己的规则引擎（例如基于上游衍生版本的合约 48/49+，或自研状态机），只需在调用 `ai.chooseMove(state47)` 前后加一层轻量适配器：
 
 1. **最简同步法（推荐：事件/指令回放同步）**：
    - 开局时用相同种子和配置调用 `ai.createGame(options, seed)` 同步维护一份镜像 `state47`；
    - 场上每发生一步操作，同步映射为合约 47 `Move` 并执行 `ai.applyMove(state47, seat, move)`；
-   - 轮到 AI 行动时直接调用 `ai.chooseMove(state47, { sims: 48 })`，将返回的 `decision.moves` 映射回你的引擎指令即可。
+   - 轮到 AI 行动时直接调用 `ai.chooseMove(state47)`，将返回的 `decision.moves` 映射回你的引擎指令即可。
 2. **直接传入状态快照**：
    - 将你的 `GameState` 字段对齐为合约 47 结构（`contractVersion: 47`、标准派系/宫殿/能力/创新/奖励/计分/城市 ID，清单见 `sdk/index.mjs` 中的 `tables` 常量），先用 `ai.invariantErrors(state47)` 自检返回空数组 `[]`，再调用 `ai.chooseMove(state47)`。
 3. **关于 `decision.move` 与 `decision.moves` 的区别**：
    - `fast-v14` 每次只返回 **1 条**原子指令（`decision.moves.length === 1`）；
-   - `vnext-v3` 在主回合可能会返回一条**多步展开序列**（例如「自由转换/烧魔 → 主行动 → 结束回合」）。如果你只需要单步接口，每次取 `decision.move`（即 `decision.moves[0]`）执行也可正常工作；若你的引擎支持一次消费多条指令，顺序执行 `decision.moves` 即可避免重复搜索。
+   - `vnext-v4` 在主回合可能会返回一条**多步展开序列**（例如「自由转换/烧魔 → 主行动 → 结束回合」）。如果你只需要单步接口，每次取 `decision.move`（即 `decision.moves[0]`）执行也可正常工作；若你的引擎支持一次消费多条指令，顺序执行 `decision.moves` 即可避免重复搜索。
 
-### 2.6 API 参考速查
+### 2.7 API 参考速查
 
 | 方法 | 参数 | 返回值 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `createAoiAi({ wasm, model? })` | WASM 字节或 `WebAssembly.Module`；可选初始权重字节 | `Promise<AoiAiEngine>` | 零依赖初始化入口，自动识别 `fast-v14` / `vnext-v3` |
+| `createAoiAi({ wasm, model?, maxMemoryBytes?, minHeadroomBytes? })` | WASM 字节或 `WebAssembly.Module`；可选初始权重与内存回收参数 | `Promise<AoiAiEngine>` | 零依赖初始化入口，自动识别 `vnext-v4` / `fast-v14` |
 | `ai.loadModel(bytes)` | 权重 JSON 原始字节（`Uint8Array` / `Buffer` / `ArrayBuffer` / `string`） | `WasmResidentModel` | 零 JS 堆流式装载到 WASM 槽位并设为当前激活模型 |
-| `ai.chooseMove(state47, opts?)` | `state47`；`{ sims?, model?, temperature?, paretoK?, rngSeed? }` | `{ kind, arch, version, seat, move, moves, vpPred, ... }` | 自动路由至 `puctSearch`（`fast-v14`）或 `vnextSearch`（`vnext-v3`） |
+| `ai.chooseMove(state47, opts?)` | `state47`；`{ sims?, model?, gamma?, temperature?, paretoK?, rngSeed? }` | `{ kind, arch, version, seat, move, moves, vpPred, ... }` | 自动路由至 `vnextSearch`（`vnext-v4`）或 `puctSearch`（`fast-v14`） |
+| `ai.memoryBytes()` | — | `number` | 返回当前 WASM 线性内存字节数 |
+| `ai.resetCount()` | — | `number` | 返回高水位自动回收或异常恢复导致的实例重建次数 |
 | `ai.createGame(options, seed)` | `Contract47SetupOptions`, `string` | `Contract47GameState` | 生成标准合约 47 初始局面 |
 | `ai.getActiveSeat(state47)` | `Contract47GameState` | `number \| null` | 获取当前应行动座位号 |
 | `ai.getLegalMoves(state47, seat)` | `Contract47GameState`, `seat` | `Contract47Move[]` | 枚举合约 47 全部合法指令 |
@@ -162,14 +179,14 @@ self.onmessage = async (event) => {
 
 ```bash
 mkdir -p ./local-models
-cp models/legacy/fast-v14-iter0150-champion.json ./local-models/grandmaster-net.json
-# 或切换为新架构 vnext-v3：
-# cp models/vnext/vnext-v3-iter0005-champion.json ./local-models/grandmaster-net.json
+cp models/vnext/vnext-v4-r3-iter0015-champion.json ./local-models/grandmaster-net.json
+# 或切换为旧架构 fast-v14：
+# cp models/legacy/fast-v14-iter0340-champion.json ./local-models/grandmaster-net.json
 
 AOI_KERNEL=rust AOI_REQUIRE_NEURAL=1 AOI_MODELS_DIR=./local-models npm run server
 ```
 
-Docker Compose 只读卷挂载示例（`AOI_KERNEL=rust` 模式下 38 MB `fast-v14` 容器稳态内存仅约 `130–150 MiB`）：
+Docker Compose 只读卷挂载示例：
 
 ```yaml
 services:
@@ -179,6 +196,7 @@ services:
       AOI_KERNEL: rust
       AOI_REQUIRE_NEURAL: "1"
       AOI_MODELS_DIR: /app/models
+      AOI_WASM_MAX_MEM_MB: "256"
     volumes:
       - /opt/age-of-innovation/models:/app/models:ro
     mem_limit: 512m
@@ -187,7 +205,7 @@ services:
 原子热替换模型并验收：
 
 ```bash
-cp vnext-v3-iter0005-champion.json /opt/age-of-innovation/models/grandmaster-net.json.tmp
+cp vnext-v4-r3-iter0015-champion.json /opt/age-of-innovation/models/grandmaster-net.json.tmp
 mv -f /opt/age-of-innovation/models/grandmaster-net.json.tmp /opt/age-of-innovation/models/grandmaster-net.json
 docker compose up -d --no-deps --force-recreate aoi
 curl -s http://localhost:3000/api/ai/model-status | jq .
@@ -199,7 +217,7 @@ curl -s http://localhost:3000/api/ai/model-status | jq .
 
 当服务端启用并挂载权重后，可通过以下接口远程调用：
 
-- **查询模型状态**：`GET /api/ai/model-status`（返回 `arch`、`version`、`loaded`、`inferenceReady`、`sha256`）
+- **查询模型状态**：`GET /api/ai/model-status`（返回 `arch`、`version`、`loaded`、`inferenceReady`、`sha256`、`wasmMemoryBytes`、`wasmResets`）
 - **请求 AI 决策**：`POST /api/ai/decide`
 
 ```json
@@ -219,7 +237,7 @@ curl -s http://localhost:3000/api/ai/model-status | jq .
 
 | 维度 | 服务端运行（Node.js + `aoi_core.wasm`） | 浏览器本机运行（Web Worker + `aoi_core.wasm`） |
 | :--- | :--- | :--- |
-| 首屏下载流量 | **0 MB** | 首次需拉取 3 MB WASM + 33–40 MB 权重（gzip 后约 10–15 MB） |
+| 首屏下载流量 | **0 MB** | 首次需拉取 3.7 MB WASM + 34–40 MB 权重（gzip 后约 10–15 MB） |
 | 移动端内存稳定性 | 手机零内存压力，稳定流畅 | 移动端低内存设备（尤其 iOS Safari）易 OOM |
 | 联机防作弊与模型热更 | 服务端权威执行，换文件全员秒生效 | 仅适合单人离线模式，需管理浏览器缓存 |
 | 算力开销 | 占用服务器 CPU（2C/4 GiB 可承载常规并发） | 完全卸载到玩家本机 CPU |

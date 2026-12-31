@@ -11,13 +11,13 @@ const wasmBytes = fs.readFileSync(path.join(root, 'sdk/aoi_core.wasm'));
 
 const modelsToTest = [
   {
-    label: 'Legacy fast-v14 (Iter 0150)',
-    file: 'models/legacy/fast-v14-iter0150-champion.json',
+    label: 'Legacy fast-v14 (Iter 0340)',
+    file: 'models/legacy/fast-v14-iter0340-champion.json',
     searchOpts: { sims: 16 },
   },
   {
-    label: 'vNext vnext-v3 (Iter 0005)',
-    file: 'models/vnext/vnext-v3-iter0005-champion.json',
+    label: 'vNext vnext-v4 (R3 Iter 0015)',
+    file: 'models/vnext/vnext-v4-r3-iter0015-champion.json',
     searchOpts: { temperature: 0, paretoK: 2 },
   },
 ];
@@ -28,7 +28,7 @@ for (const cfg of modelsToTest) {
   const modelBytes = fs.readFileSync(path.join(root, cfg.file));
   const ai = await createAoiAi({ wasm: wasmBytes, model: modelBytes });
   console.log(
-    `Loaded arch=${ai.model.arch} version=${ai.model.version} kind=${ai.model.kind} in ${(performance.now() - tLoad).toFixed(1)} ms`,
+    `Loaded arch=${ai.model.arch} version=${ai.model.version} kind=${ai.model.kind} in ${(performance.now() - tLoad).toFixed(1)} ms (wasmMem=${(ai.memoryBytes() / 1048576).toFixed(1)} MiB)`,
   );
 
   let state = ai.createGame(
@@ -65,6 +65,9 @@ for (const cfg of modelsToTest) {
       `  Step ${step}: seat=${decision.seat} move=${JSON.stringify(decision.move)} (${decision.moves.length} atomic, vpPred=${decision.vpPred.toFixed(1)}, ${ms} ms)`,
     );
   }
+  console.log(
+    `  Memory check: wasmMem=${(ai.memoryBytes() / 1048576).toFixed(1)} MiB, resets=${ai.resetCount()}`,
+  );
 }
 
 console.log('\nAll standalone SDK checks passed (0 illegal moves, 0 invariant errors).');

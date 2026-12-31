@@ -105,6 +105,17 @@ const initialVocabulary = new Map(vocabulary.map((v, i) => [v, i]));
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder('utf8', { fatal: true, ignoreBOM: true });
 
+const DEFAULT_MAX_MEMORY_BYTES = 256 * 1024 * 1024;
+const DEFAULT_MIN_HEADROOM_BYTES = 64 * 1024 * 1024;
+
+/** Default relative-score opponent weight (gamma) for vNext search by player count. */
+export function resolveVnextGamma(playerCount) {
+  if (!Number.isFinite(playerCount) || playerCount <= 2) return 1.0;
+  if (playerCount === 3) return 0.5;
+  if (playerCount === 4) return 0.32;
+  return 0.25;
+}
+
 /** Encode a JS value into AOI Contract 47 wire version 1 binary frame. */
 export function pack(value) {
   const out = [47, 1];
@@ -277,20 +288,62 @@ function serializeModelForWasm(net) {
 }
 
 /**
- * Instantiate the zero-import `aoi_core.wasm` kernel.
+ * Instantiate the zero-import `aoi_core.wasm` kernel with automatic linear-memory reclamation.
+ *
+ * WebAssembly linear memory can grow but cannot shrink back to the host OS. When a call pushes
+ * linear memory beyond `max(maxMemoryBytes, postLoadBaselineBytes + minHeadroomBytes)`, the
+ * host safely recycles the WASM instance after the call returns and transparently reloads
+ * models on the next inference call.
+ *
  * @param {WebAssembly.Module} module Compiled WebAssembly.Module of `sdk/aoi_core.wasm`
+ * @param {{ maxMemoryBytes?: number, minHeadroomBytes?: number }} [options]
  */
-export function instantiateKernel(module) {
+export function instantiateKernel(module, options = {}) {
   if (WebAssembly.Module.imports(module).length) {
     throw new Error('Unexpected WASM imports');
   }
   const instantiate = () => new WebAssembly.Instance(module).exports;
   let abi = instantiate();
+  const maxMemoryBytes =
+    options?.maxMemoryBytes === undefined ? DEFAULT_MAX_MEMORY_BYTES : Math.max(0, options.maxMemoryBytes);
+  const minHeadroomBytes =
+    options?.minHeadroomBytes === undefined ? DEFAULT_MIN_HEADROOM_BYTES : Math.max(0, options.minHeadroomBytes);
   const slots = [undefined, undefined];
   const reloaders = new WeakMap();
   let nextSlot = 0;
+  let resets = 0;
+  let postLoadBaselineBytes = 0;
 
-  function call(name, ...args) {
+  function isReloadable(ref) {
+    const isResidentHandle = Boolean(ref?.__aoiWasmModel);
+    return !isResidentHandle || reloaders.has(ref);
+  }
+
+  function canAutoReset() {
+    return slots.every((s) => !s || isReloadable(s.ref));
+  }
+
+  function resetInstance() {
+    slots[0] = undefined;
+    slots[1] = undefined;
+    nextSlot = 0;
+    postLoadBaselineBytes = 0;
+    abi = instantiate();
+    resets += 1;
+  }
+
+  function maybeReclaimMemory() {
+    if (maxMemoryBytes <= 0) return;
+    const effectiveLimit =
+      minHeadroomBytes > 0
+        ? Math.max(maxMemoryBytes, postLoadBaselineBytes + minHeadroomBytes)
+        : maxMemoryBytes;
+    if (abi.memory.buffer.byteLength > effectiveLimit && canAutoReset()) {
+      resetInstance();
+    }
+  }
+
+  function callRaw(skipReclaim, name, ...args) {
     const bytes = pack([name, args]);
     let result;
     try {
@@ -300,22 +353,28 @@ export function instantiateKernel(module) {
       if (!size) throw new Error('Invalid kernel packet');
       result = unpack(new Uint8Array(abi.memory.buffer, abi.output(), size));
     } catch (error) {
-      slots[0] = undefined;
-      slots[1] = undefined;
-      nextSlot = 0;
-      abi = instantiate();
+      resetInstance();
       throw error;
     }
+    if (!skipReclaim) maybeReclaimMemory();
     if (!Array.isArray(result) || result[0] !== null) {
       throw new Error(String(Array.isArray(result) ? result[0] : 'invalid response'));
     }
     return result[1];
   }
 
+  function call(name, ...args) {
+    return callRaw(false, name, ...args);
+  }
+
   function loadRawIntoSlot(slot, bytes) {
     const ptr = abi.reserve(bytes.length);
     new Uint8Array(abi.memory.buffer, ptr, bytes.length).set(bytes);
-    return Boolean(abi.load_model(slot));
+    const ok = Boolean(abi.load_model(slot));
+    if (ok) {
+      postLoadBaselineBytes = Math.max(postLoadBaselineBytes, abi.memory.buffer.byteLength);
+    }
+    return ok;
   }
 
   function loadModelBytes(bytesInput, reloadBytes) {
@@ -326,7 +385,7 @@ export function instantiateKernel(module) {
       slots[slot] = undefined;
       return null;
     }
-    const meta = call('modelMeta', slot);
+    const meta = callRaw(true, 'modelMeta', slot);
     if (!meta) {
       slots[slot] = undefined;
       return null;
@@ -359,6 +418,8 @@ export function instantiateKernel(module) {
   return {
     module,
     call,
+    memoryBytes: () => abi.memory.buffer.byteLength,
+    resetCount: () => resets,
     loadModelBytes,
     createGame: (options, seed) => call('createGame', options, seed),
     getActiveSeat: (g) => call('getActiveSeat', g),
@@ -376,12 +437,14 @@ export function instantiateKernel(module) {
 
 /**
  * High-level zero-backend AI engine factory.
- * Supports both legacy `fast-v14` and next-gen `vnext-v3` JSON weights transparently.
+ * Supports both legacy `fast-v14` and next-gen `vnext-v4` (as well as `vnext-v3`) JSON weights transparently.
  *
  * @param {{
  *   wasm: WebAssembly.Module | ArrayBuffer | ArrayBufferView,
  *   model?: ArrayBuffer | ArrayBufferView | string,
  *   reloadModel?: () => ArrayBuffer | ArrayBufferView | string,
+ *   maxMemoryBytes?: number,
+ *   minHeadroomBytes?: number,
  * }} config
  */
 export async function createAoiAi(config) {
@@ -392,7 +455,10 @@ export async function createAoiAi(config) {
     config.wasm instanceof WebAssembly.Module
       ? config.wasm
       : await WebAssembly.compile(toUint8Array(config.wasm));
-  const kernel = instantiateKernel(wasmModule);
+  const kernel = instantiateKernel(wasmModule, {
+    maxMemoryBytes: config.maxMemoryBytes,
+    minHeadroomBytes: config.minHeadroomBytes,
+  });
 
   let activeModel = null;
 
@@ -416,12 +482,16 @@ export async function createAoiAi(config) {
       throw new Error('No model loaded; call loadModel(bytes) or pass `{ model }` to createAoiAi()');
     }
     if (targetModel.kind === 'vnext') {
+      const gamma =
+        options.gamma !== undefined
+          ? options.gamma
+          : resolveVnextGamma(state47?.options?.playerCount);
       const searchOpts = {
         temperature: options.temperature ?? 0,
         rngSeed: options.rngSeed ?? 0,
+        gamma,
         ...(options.paretoK !== undefined ? { paretoK: options.paretoK } : {}),
         ...(options.leechThreshold !== undefined ? { leechThreshold: options.leechThreshold } : {}),
-        ...(options.gamma !== undefined ? { gamma: options.gamma } : {}),
       };
       const raw = kernel.vnextSearch(targetModel, state47, searchOpts);
       return {
@@ -464,6 +534,8 @@ export async function createAoiAi(config) {
     get model() {
       return activeModel;
     },
+    memoryBytes: kernel.memoryBytes,
+    resetCount: kernel.resetCount,
     loadModel,
     chooseMove,
     createGame: kernel.createGame,

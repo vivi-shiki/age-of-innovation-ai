@@ -48,6 +48,19 @@ export interface WasmResidentModel {
   readonly calibration?: number[];
 }
 
+export interface InstantiateKernelOptions {
+  /**
+   * Soft upper bound for WASM linear memory in bytes; triggers safe instance reset after a call returns
+   * (transparently reloading models on the next inference). Defaults to 256 MiB; set 0 to disable.
+   */
+  maxMemoryBytes?: number;
+  /**
+   * Minimum headroom above the post-model-load memory baseline (defaults to 64 MiB)
+   * so normal steady-state inference never thrashes resets.
+   */
+  minHeadroomBytes?: number;
+}
+
 export interface PuctSearchResult {
   seat: Seat;
   moves: Contract47Move[];
@@ -98,7 +111,7 @@ export interface ChooseMoveResult {
   seat: Seat;
   /** Immediate next Contract 47 Move to execute. */
   move: Contract47Move;
-  /** Full atomic Move sequence (`vnext-v3` may return a multi-step macro sequence; `fast-v14` returns 1 move). */
+  /** Full atomic Move sequence (`vnext-v4` may return a multi-step macro sequence; `fast-v14` returns 1 move). */
   moves: Contract47Move[];
   vpPred: number;
   winValue?: number;
@@ -111,6 +124,10 @@ export interface ChooseMoveResult {
 export interface AoiKernel {
   readonly module: WebAssembly.Module;
   call<T = unknown>(name: string, ...args: unknown[]): T;
+  /** Current WASM linear memory size in bytes. */
+  memoryBytes(): number;
+  /** Total number of automatic or fault-recovery WASM instance resets performed. */
+  resetCount(): number;
   loadModelBytes(
     bytes: ArrayBuffer | ArrayBufferView | string,
     reloadBytes?: () => ArrayBuffer | ArrayBufferView | string,
@@ -149,6 +166,10 @@ export interface AoiKernel {
 export interface AoiAiEngine {
   readonly kernel: AoiKernel;
   readonly model: WasmResidentModel | null;
+  /** Current WASM linear memory size in bytes. */
+  memoryBytes(): number;
+  /** Total number of automatic or fault-recovery WASM instance resets performed. */
+  resetCount(): number;
   loadModel(
     modelBytes: ArrayBuffer | ArrayBufferView | string,
     reloadModel?: () => ArrayBuffer | ArrayBufferView | string,
@@ -168,11 +189,17 @@ export interface AoiAiEngine {
 
 export declare const tables: Readonly<Record<string, readonly (string | number)[]>>;
 export declare const vocabulary: readonly string[];
+export declare function resolveVnextGamma(playerCount?: number): number;
 export declare function pack(value: unknown): Uint8Array;
 export declare function unpack(bytes: Uint8Array): unknown;
-export declare function instantiateKernel(module: WebAssembly.Module): AoiKernel;
+export declare function instantiateKernel(
+  module: WebAssembly.Module,
+  options?: InstantiateKernelOptions,
+): AoiKernel;
 export declare function createAoiAi(config: {
   wasm: WebAssembly.Module | ArrayBuffer | ArrayBufferView;
   model?: ArrayBuffer | ArrayBufferView | string;
   reloadModel?: () => ArrayBuffer | ArrayBufferView | string;
+  maxMemoryBytes?: number;
+  minHeadroomBytes?: number;
 }): Promise<AoiAiEngine>;

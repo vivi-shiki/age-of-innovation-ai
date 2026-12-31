@@ -1,33 +1,65 @@
 {
   "schemaVersion": 2,
   "repository": "https://github.com/vivi-shiki/age-of-innovation-ai",
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2027-01-01",
   "rulesContract": 47,
   "sdk": {
     "entry": "sdk/index.mjs",
     "types": "sdk/index.d.ts",
     "wasm": {
       "path": "sdk/aoi_core.wasm",
-      "bytes": 3153645,
-      "sha256": "967f69c1f69855b8d144e0bc77cbbd67728a33afd6c293bbddd560b028709d1e",
-      "sourceRevision": "6199c62",
+      "bytes": 3845187,
+      "sha256": "daedff54f7db8322508667078769e45034cc6502a1484dd3df79286e3036bdaf",
+      "sourceRevision": "5b38767",
       "zeroHostImports": true
     },
     "example": "examples/quickstart.mjs"
   },
   "models": [
     {
-      "id": "fast-v14-iter0150-champion",
-      "generation": "legacy",
+      "id": "vnext-v4-r3-iter0015-champion",
+      "generation": "vnext",
       "recommended": true,
+      "arch": "vnext-v4",
+      "schemaHash": "vnext-v4-card80-hex36-b144-112-428",
+      "version": "vnext-0015",
+      "iteration": 15,
+      "path": "models/vnext/vnext-v4-r3-iter0015-champion.json",
+      "bytes": 34078989,
+      "parameters": 1626600,
+      "sha256": "9521183aba549212e7f754e4e7faf8e303eb5f00509e78776011281a5dd9f615",
+      "dimensions": {
+        "cardDim": 80,
+        "cardEmbDim": 64,
+        "numCardGroups": 4,
+        "cardPoolDim": 256,
+        "hexDim": 36,
+        "hexEmbDim": 32,
+        "numHexGroups": 4,
+        "hexPoolDim": 128,
+        "draftBase": 144,
+        "placeBase": 112,
+        "mainBase": 428
+      },
+      "scale": 20,
+      "gamma": 1,
+      "winBeta": 0,
+      "valAlphaByRound": [1, 1, 1, 1, 1, 1, 1],
+      "prefWeightByRound": [0, 0, 0, 0, 0, 0, 0],
+      "notes": "Latest vNext v4 afterstate value ensemble (R3 Iter 0015). Semantic SetEncoders with zero fixed ID tables or map caps; supports base and official expansion."
+    },
+    {
+      "id": "fast-v14-iter0340-champion",
+      "generation": "legacy",
+      "recommended": false,
       "arch": "fast-v14",
       "format": "ai29-fast-v14",
       "version": "ai29-fast-champion",
-      "iteration": 150,
-      "path": "models/legacy/fast-v14-iter0150-champion.json",
-      "bytes": 39660318,
+      "iteration": 340,
+      "path": "models/legacy/fast-v14-iter0340-champion.json",
+      "bytes": 39654829,
       "parameters": 4735251,
-      "sha256": "06aff0e867107e036bab371ba51c30f6d67791aa2292cf2d1372e30d64c1b458",
+      "sha256": "3197fa7847345ebab93eba8ef8bcd99186fa678a4b3b3cb63f11bd8bbfedf42e",
       "dimensions": {
         "stateDim": 2512,
         "actionDim": 252,
@@ -35,39 +67,7 @@
         "attnDim": 64
       },
       "defaultSearchSims": 48,
-      "notes": "Current production champion (AI-35 Iter 0150). Policy+value macro-action network with MaxN-PUCT tree search."
-    },
-    {
-      "id": "vnext-v3-iter0005-champion",
-      "generation": "vnext",
-      "recommended": false,
-      "arch": "vnext-v3",
-      "schemaHash": "vnext-v2-card72-hex28-b128-96-380",
-      "version": "vnext-0005",
-      "iteration": 5,
-      "path": "models/vnext/vnext-v3-iter0005-champion.json",
-      "bytes": 33314568,
-      "parameters": 1589736,
-      "sha256": "eb446c840d3aa99753b3617444abff634f337d934e631ef248cff53b760ab317",
-      "dimensions": {
-        "cardDim": 72,
-        "cardEmbDim": 64,
-        "numCardGroups": 4,
-        "cardPoolDim": 256,
-        "hexDim": 28,
-        "hexEmbDim": 32,
-        "numHexGroups": 4,
-        "hexPoolDim": 128,
-        "draftBase": 128,
-        "placeBase": 96,
-        "mainBase": 380
-      },
-      "scale": 20,
-      "gamma": 1,
-      "winBeta": 0,
-      "valAlphaByRound": [1, 1, 1, 1, 1, 1, 1],
-      "prefWeightByRound": [0, 0, 0, 0, 0, 0, 0],
-      "notes": "Strongest vNext pure-TD(lambda) afterstate value ensemble (AI-37 run24h Iter 0005). Variable-length semantic SetEncoders with zero fixed ID tables or map caps."
+      "notes": "Latest Legacy fast-v14 policy+value macro-action network (Iter 0340) with MaxN-PUCT tree search."
     }
   ]
 }
