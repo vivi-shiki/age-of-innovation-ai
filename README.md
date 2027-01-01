@@ -10,11 +10,10 @@
 
 ---
 
-## v2.0.0 更新要点
+## v2.1.0 更新要点
 
-- **新架构升级至 `vnext-v4`（R3 Iter 0015）**：升级 `cardDim=80 / hexDim=36` 语义集合编码与完整落子后盘面（Afterstate）价值集成，配合内核搜索路径加速，正式替代旧版 `vnext-v3`。
-- **旧架构升级至 `fast-v14`（Iter 0340）**：替换旧版 Iter 0150 权重。
-- **修复 WASM 线性内存膨胀 / 伪泄漏**：内核内引入可复用的有界工作 Arena 与流式候选评估，大幅降低单步峰值线性内存；同时在 `sdk/index.mjs` 增加宿主侧高水位自动回收（默认 256 MiB 软上限 + 64 MiB 加载基线余量，超限时安全重建实例并在下次推理透明重载权重）。
+- **新架构权重升级至 `vnext-v4`（Day 2 Iter 0015）**：在 R3 Iter 0150 基础上持续强化迭代的最新 `vnext-v4` 权重，进一步提升基础局与官方扩展「过去与未来」的对局表现，替代旧版 `vnext-v4` R3 Iter 0015。
+- **沿用 `v2.0.0` 内核与内存修复**：零导入 `aoi_core.wasm`（`5b38767`）已内置有界可复用工作 Arena 与宿主侧高水位自动回收，旧架构权重保持 `fast-v14`（Iter 0340）。
 
 ---
 
@@ -24,7 +23,7 @@
 | :--- | :--- | :--- | ---: | :--- | :--- |
 | **独立推理内核** | Contract 47 零导入 WASM (`5b38767`) | [`sdk/aoi_core.wasm`](sdk/aoi_core.wasm) | 3,845,187 B (3.67 MiB) | `daedff54f7db8322508667078769e45034cc6502a1484dd3df79286e3036bdaf` | 纯函数、零宿主导入，内置合约 47 规则、`fast-v14` 与 `vnext-v4` 推理及有界 Arena 内存修复 |
 | **JS / TS SDK** | 原生 ESM（零依赖） | [`sdk/index.mjs`](sdk/index.mjs) / [`sdk/index.d.ts`](sdk/index.d.ts) | ~12 KB | — | 兼容 Node.js ≥ 18、现代浏览器、Web Worker、Deno、Bun；内置线性内存高水位自动回收 |
-| **新架构最新权重** | `vnext-v4` (`R3 Iter 0015`) | [`models/vnext/vnext-v4-r3-iter0015-champion.json`](models/vnext/vnext-v4-r3-iter0015-champion.json) | 1,626,600 参数 · 34.08 MB | `9521183aba549212e7f754e4e7faf8e303eb5f00509e78776011281a5dd9f615` | 落子后盘面（Afterstate）价值集成网络；零固定 ID 表与地图上限，原生泛化扩展与新板块，当前默认推荐 |
+| **新架构最新权重** | `vnext-v4` (`Day 2 Iter 0015`) | [`models/vnext/vnext-v4-d2-iter0015-champion.json`](models/vnext/vnext-v4-d2-iter0015-champion.json) | 1,626,600 参数 · 34.07 MB | `825e693a523ccc39b9b707f026f70b88ae5d734f51ddd88ac65ab26c8ec59aef` | 落子后盘面（Afterstate）价值集成网络；零固定 ID 表与地图上限，原生泛化扩展与新板块，当前默认推荐 |
 | **旧架构最新权重** | `fast-v14` (`Iter 0340`) | [`models/legacy/fast-v14-iter0340-champion.json`](models/legacy/fast-v14-iter0340-champion.json) | 4,735,251 参数 · 39.65 MB | `3197fa7847345ebab93eba8ef8bcd99186fa678a4b3b3cb63f11bd8bbfedf42e` | 策略+价值宏动作网络 + MaxN-PUCT 树搜索 |
 
 ---
@@ -49,7 +48,7 @@ import { createAoiAi } from './age-of-innovation-ai/sdk/index.mjs';
 const ai = await createAoiAi({
   wasm: fs.readFileSync('./age-of-innovation-ai/sdk/aoi_core.wasm'),
   // 二选一：新架构 vnext-v4 或旧架构 fast-v14，SDK 自动识别
-  model: fs.readFileSync('./age-of-innovation-ai/models/vnext/vnext-v4-r3-iter0015-champion.json'),
+  model: fs.readFileSync('./age-of-innovation-ai/models/vnext/vnext-v4-d2-iter0015-champion.json'),
 });
 
 // 传入合约 47 GameState（或先用 ai.createGame 创建标准局面）
@@ -64,7 +63,7 @@ import { createAoiAi } from './sdk/index.mjs';
 
 const [wasm, model] = await Promise.all([
   fetch('/sdk/aoi_core.wasm').then((r) => r.arrayBuffer()),
-  fetch('/models/vnext/vnext-v4-r3-iter0015-champion.json').then((r) => r.arrayBuffer()),
+  fetch('/models/vnext/vnext-v4-d2-iter0015-champion.json').then((r) => r.arrayBuffer()),
 ]);
 
 const ai = await createAoiAi({ wasm, model });
@@ -77,7 +76,7 @@ const decision = ai.chooseMove(state47);
 
 ## 选型建议
 
-- **新架构（默认推荐）**：**`models/vnext/vnext-v4-r3-iter0015-champion.json`**，基于语义集合编码与落子后盘面搜索，兼容基础与官方扩展「过去与未来」，零固定 ID 表与地图上限。
+- **新架构（默认推荐）**：**`models/vnext/vnext-v4-d2-iter0015-champion.json`**，基于语义集合编码与落子后盘面搜索，兼容基础与官方扩展「过去与未来」，零固定 ID 表与地图上限。
 - **旧架构（PUCT 树搜索）**：**`models/legacy/fast-v14-iter0340-champion.json`**，搭配 `sims: 48`（快速 `16` / 标准 `48` / 深度 `96`）。
 
 ## 许可证

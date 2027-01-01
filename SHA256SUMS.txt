@@ -1,3 +1,3 @@
 daedff54f7db8322508667078769e45034cc6502a1484dd3df79286e3036bdaf  sdk/aoi_core.wasm
 3197fa7847345ebab93eba8ef8bcd99186fa678a4b3b3cb63f11bd8bbfedf42e  models/legacy/fast-v14-iter0340-champion.json
-9521183aba549212e7f754e4e7faf8e303eb5f00509e78776011281a5dd9f615  models/vnext/vnext-v4-r3-iter0015-champion.json
+825e693a523ccc39b9b707f026f70b88ae5d734f51ddd88ac65ab26c8ec59aef  models/vnext/vnext-v4-d2-iter0015-champion.json

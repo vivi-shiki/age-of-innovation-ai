@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repository": "https://github.com/vivi-shiki/age-of-innovation-ai",
-  "updatedAt": "2027-01-01",
+  "updatedAt": "2027-01-02",
   "rulesContract": 47,
   "sdk": {
     "entry": "sdk/index.mjs",
@@ -17,17 +17,17 @@
   },
   "models": [
     {
-      "id": "vnext-v4-r3-iter0015-champion",
+      "id": "vnext-v4-d2-iter0015-champion",
       "generation": "vnext",
       "recommended": true,
       "arch": "vnext-v4",
       "schemaHash": "vnext-v4-card80-hex36-b144-112-428",
       "version": "vnext-0015",
       "iteration": 15,
-      "path": "models/vnext/vnext-v4-r3-iter0015-champion.json",
-      "bytes": 34078989,
+      "path": "models/vnext/vnext-v4-d2-iter0015-champion.json",
+      "bytes": 34074064,
       "parameters": 1626600,
-      "sha256": "9521183aba549212e7f754e4e7faf8e303eb5f00509e78776011281a5dd9f615",
+      "sha256": "825e693a523ccc39b9b707f026f70b88ae5d734f51ddd88ac65ab26c8ec59aef",
       "dimensions": {
         "cardDim": 80,
         "cardEmbDim": 64,
@@ -46,7 +46,7 @@
       "winBeta": 0,
       "valAlphaByRound": [1, 1, 1, 1, 1, 1, 1],
       "prefWeightByRound": [0, 0, 0, 0, 0, 0, 0],
-      "notes": "Latest vNext v4 afterstate value ensemble (R3 Iter 0015). Semantic SetEncoders with zero fixed ID tables or map caps; supports base and official expansion."
+      "notes": "Latest vNext v4 afterstate value ensemble (Day 2 Iter 0015, continued from R3 Iter 0150). Semantic SetEncoders with zero fixed ID tables or map caps; supports base and official expansion."
     },
     {
       "id": "fast-v14-iter0340-champion",

@@ -1,6 +1,6 @@
 {
   "name": "age-of-innovation-ai",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Zero-dependency standalone JS/WASM SDK and pretrained neural network weights (fast-v14 & vnext-v4) for Age of Innovation AI",
   "type": "module",
   "license": "MIT",

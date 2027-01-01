@@ -16,8 +16,8 @@ const modelsToTest = [
     searchOpts: { sims: 16 },
   },
   {
-    label: 'vNext vnext-v4 (R3 Iter 0015)',
-    file: 'models/vnext/vnext-v4-r3-iter0015-champion.json',
+    label: 'vNext vnext-v4 (D2 Iter 0015)',
+    file: 'models/vnext/vnext-v4-d2-iter0015-champion.json',
     searchOpts: { temperature: 0, paretoK: 2 },
   },
 ];

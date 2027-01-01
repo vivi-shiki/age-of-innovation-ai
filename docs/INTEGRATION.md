@@ -18,13 +18,13 @@ sha256sum -c SHA256SUMS.txt
 Windows PowerShell：
 
 ```powershell
-Get-FileHash .\sdk\aoi_core.wasm, .\models\legacy\fast-v14-iter0340-champion.json, .\models\vnext\vnext-v4-r3-iter0015-champion.json
+Get-FileHash .\sdk\aoi_core.wasm, .\models\legacy\fast-v14-iter0340-champion.json, .\models\vnext\vnext-v4-d2-iter0015-champion.json
 ```
 
-标准校验值（`v2.0.0`）：
+标准校验值（`v2.1.0`）：
 - `sdk/aoi_core.wasm`：`daedff54f7db8322508667078769e45034cc6502a1484dd3df79286e3036bdaf`（`3,845,187 B`）
 - `models/legacy/fast-v14-iter0340-champion.json`：`3197fa7847345ebab93eba8ef8bcd99186fa678a4b3b3cb63f11bd8bbfedf42e`（`39,654,829 B`）
-- `models/vnext/vnext-v4-r3-iter0015-champion.json`：`9521183aba549212e7f754e4e7faf8e303eb5f00509e78776011281a5dd9f615`（`34,078,989 B`）
+- `models/vnext/vnext-v4-d2-iter0015-champion.json`：`825e693a523ccc39b9b707f026f70b88ae5d734f51ddd88ac65ab26c8ec59aef`（`34,074,064 B`）
 
 ---
 
@@ -38,7 +38,7 @@ Get-FileHash .\sdk\aoi_core.wasm, .\models\legacy\fast-v14-iter0340-champion.jso
 node examples/quickstart.mjs
 ```
 
-预期会依次加载 `fast-v14`（Iter 0340）与 `vnext-v4`（R3 Iter 0015），各自在标准 4 人扩展逆蛇轮抽局连续执行 6 步并校验 `validateMove === null` 与 `invariantErrors.length === 0`，同时输出 WASM 线性内存占用。
+预期会依次加载 `fast-v14`（Iter 0340）与 `vnext-v4`（Day 2 Iter 0015），各自在标准 4 人扩展逆蛇轮抽局连续执行 6 步并校验 `validateMove === null` 与 `invariantErrors.length === 0`，同时输出 WASM 线性内存占用。
 
 ### 2.2 Node.js 后端 / 本地脚本接入
 
@@ -48,7 +48,7 @@ import { createAoiAi } from './sdk/index.mjs';
 
 const ai = await createAoiAi({
   wasm: fs.readFileSync('./sdk/aoi_core.wasm'),
-  model: fs.readFileSync('./models/vnext/vnext-v4-r3-iter0015-champion.json'),
+  model: fs.readFileSync('./models/vnext/vnext-v4-d2-iter0015-champion.json'),
   // 可选：线性内存软上限与加载基线余量（默认 256 MiB / 64 MiB）
   maxMemoryBytes: 256 * 1024 * 1024,
   minHeadroomBytes: 64 * 1024 * 1024,
@@ -86,7 +86,7 @@ WASM 线性内存内置 **2 个只读模型常驻槽位**，可以一次性加�
 ```js
 const ai = await createAoiAi({
   wasm: fs.readFileSync('./sdk/aoi_core.wasm'),
-  model: fs.readFileSync('./models/vnext/vnext-v4-r3-iter0015-champion.json'),
+  model: fs.readFileSync('./models/vnext/vnext-v4-d2-iter0015-champion.json'),
 });
 const vnextV4 = ai.model;
 const fastV14 = ai.loadModel(fs.readFileSync('./models/legacy/fast-v14-iter0340-champion.json'));
@@ -111,7 +111,7 @@ WebAssembly 线性内存只会增长不会自动归还操作系统。`v2.0.0` �
 
 ### 2.5 浏览器 / Web Worker 接入
 
-由于 `vnext-v4`（34.08 MB）与 `fast-v14`（39.65 MB）文件较大且搜索属于 CPU 密集计算，**浏览器端强烈建议放在 Web Worker 中运行**，避免阻塞页面渲染线程，并配合 IndexedDB 缓存权重：
+由于 `vnext-v4`（34.07 MB）与 `fast-v14`（39.65 MB）文件较大且搜索属于 CPU 密集计算，**浏览器端强烈建议放在 Web Worker 中运行**，避免阻塞页面渲染线程，并配合 IndexedDB 缓存权重：
 
 ```js
 // ai.worker.js (type: "module")
@@ -179,7 +179,7 @@ self.onmessage = async (event) => {
 
 ```bash
 mkdir -p ./local-models
-cp models/vnext/vnext-v4-r3-iter0015-champion.json ./local-models/grandmaster-net.json
+cp models/vnext/vnext-v4-d2-iter0015-champion.json ./local-models/grandmaster-net.json
 # 或切换为旧架构 fast-v14：
 # cp models/legacy/fast-v14-iter0340-champion.json ./local-models/grandmaster-net.json
 
@@ -205,7 +205,7 @@ services:
 原子热替换模型并验收：
 
 ```bash
-cp vnext-v4-r3-iter0015-champion.json /opt/age-of-innovation/models/grandmaster-net.json.tmp
+cp vnext-v4-d2-iter0015-champion.json /opt/age-of-innovation/models/grandmaster-net.json.tmp
 mv -f /opt/age-of-innovation/models/grandmaster-net.json.tmp /opt/age-of-innovation/models/grandmaster-net.json
 docker compose up -d --no-deps --force-recreate aoi
 curl -s http://localhost:3000/api/ai/model-status | jq .
